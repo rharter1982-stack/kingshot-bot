@@ -1,0 +1,112 @@
+# Copy to config.yaml and edit.  cp config.example.yaml config.yaml
+
+device:
+  serial: "127.0.0.1:5555"   # BlueStacks often 127.0.0.1:5555, LDPlayer emulator-5554. Run: python -m kingshot_bot devices
+  adb_path: adb
+
+game:
+  package: ""                # REQUIRED. Find it: python -m kingshot_bot find-package king
+  launch_timeout: 90
+  home_template: system/home_anchor
+
+vision:
+  templates_dir: templates
+  reference_width: 1080      # width of the emulator screen when you captured templates
+  threshold: 0.85            # raise if it taps wrong things, lower if it misses buttons
+
+humanize:
+  tap_spread: 0.25
+  pause_min: 0.4
+  pause_max: 1.2
+
+schedule:
+  active_hours: [7, 24]      # don't run between midnight and 7am
+  session_minutes: [25, 45]
+  break_minutes: [5, 20]
+  idle_poll_seconds: 30
+  retry_failed_minutes: 5
+
+recovery:
+  kicked_template: system/logged_in_elsewhere
+  reconnect_template: system/reconnect
+  kicked_wait_minutes: 30
+  max_dismiss_attempts: 6
+
+ai_fallback:
+  enabled: false             # true = ask Claude when stuck on an unknown screen (needs ANTHROPIC_API_KEY)
+  model: claude-opus-5-5
+  effort: low
+  max_calls_per_hour: 10
+
+# Each task runs every `every_minutes` (± jitter). Every template name below is a PNG
+# you capture from the game:  python -m kingshot_bot capture city/resource_bubble
+# `python -m kingshot_bot tasks` lists which templates are still missing.
+#
+# These are STARTING POINTS. I haven't seen the live game UI, so expect to adjust
+# step order and add waits once you watch them run with --task.
+tasks:
+  collect_resources:
+    every_minutes: 30
+    steps:
+      - tap_all: {template: city/resource_bubble, max: 15}
+
+  alliance_help:
+    every_minutes: 10
+    steps:
+      - tap: city/alliance_help_bubble
+
+  free_chest:
+    every_minutes: 60
+    steps:
+      - if_present:
+          template: city/free_chest_ready
+          then:
+            - tap: city/free_chest_ready
+            - wait: [1, 2]
+            - tap: {template: buttons/claim, timeout: 5}
+
+  daily_tasks:
+    every_minutes: 120
+    steps:
+      - tap: {template: nav/daily_tasks, timeout: 3, required: true}
+      - wait: [1.5, 2.5]
+      - tap_all: {template: buttons/claim, max: 10}
+      - home
+
+  mail:
+    every_minutes: 180
+    steps:
+      - tap: {template: nav/mail, timeout: 3, required: true}
+      - wait: [1, 2]
+      - tap: {template: buttons/claim_all, timeout: 3}
+      - tap: {template: buttons/confirm, timeout: 2}
+      - home
+
+  train_troops:
+    every_minutes: 45
+    enabled: false           # enable after you capture the barracks templates
+    steps:
+      - repeat:
+          times: 3           # one per troop building; adjust
+          steps:
+            - if_present:
+                template: city/training_idle
+                then:
+                  - tap: city/training_idle
+                  - wait: [1, 2]
+                  - tap: {template: buttons/train, timeout: 4}
+                  - home
+
+  gather:
+    every_minutes: 90
+    enabled: false           # enable after you capture the world-map templates
+    steps:
+      - tap: {template: nav/world_map, timeout: 3, required: true}
+      - wait: [2, 3]
+      - tap: {template: nav/search, timeout: 3, required: true}
+      - tap: {template: map/resource_tile_option, timeout: 3}
+      - tap: {template: buttons/search_go, timeout: 3, required: true}
+      - wait: [2, 3]
+      - tap: {template: buttons/gather, timeout: 5}
+      - tap: {template: buttons/march, timeout: 5}
+      - tap: {template: nav/city, timeout: 3}

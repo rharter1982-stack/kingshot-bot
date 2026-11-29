@@ -1,0 +1,27 @@
+[project]
+name = "kingshot-bot"
+version = "0.1.0"
+description = "Automates routine chores in Kingshot running in an Android emulator"
+requires-python = ">=3.10"
+dependencies = [
+    "opencv-python>=4.8",
+    "numpy>=1.24",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+ai = ["anthropic"]
+dev = ["pytest"]
+
+[project.scripts]
+kingshot-bot = "kingshot_bot.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["kingshot_bot*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
